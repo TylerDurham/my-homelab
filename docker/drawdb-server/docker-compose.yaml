@@ -1,0 +1,11 @@
+services:
+  drawdb-server:
+    image: ghcr.io/drawdb-io/drawdb:latest
+    container_name: drawdb-server
+    ports:
+      - 8089:80
+    restart: unless-stopped
+
+networks:
+  homelab:
+    external: true
