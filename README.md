@@ -19,7 +19,7 @@ that serves every service over HTTPS on a LAN-only subdomain.
      ▼          ▼           ▼            ▼              ▼
  Open WebUI   Gitea      Homepage     SearXNG      Plex, Proxmox,
      │       (+Postgres)                ▲         TrueNAS, UniFi…
-     ├──▶ Ollama / llama.cpp            │
+     ├──▶ Ollama                        │
      └──────────── web search ──────────┘
 ```
 
@@ -42,7 +42,7 @@ that serves every service over HTTPS on a LAN-only subdomain.
 | [`caddy`](docker/caddy) | custom (`caddy` + `caddy-dns/cloudflare`) | Reverse proxy and TLS for every service; ports 80/443 (+ HTTP/3) |
 | [`gitea`](docker/gitea) | `gitea:1` + `postgres:17-alpine` | Self-hosted Git with LFS and a container registry; Postgres sits on an internal-only network |
 | [`homepage`](docker/homepage) | `gethomepage/homepage` | Start-page dashboard with Proxmox, UniFi and service widgets |
-| [`open-webui`](docker/open-webui) | `open-webui/open-webui` | Chat UI for local LLMs (Ollama and llama.cpp), with web search through SearXNG |
+| [`open-webui`](docker/open-webui) | `open-webui/open-webui` | Chat UI for local LLMs (Ollama), with web search through SearXNG |
 | [`searxng`](docker/searxng) | `searxng/searxng` | Private metasearch engine; also the web-search backend for Open WebUI and the MCP servers |
 | [`mcp-searxng`](docker/mcp-searxng) | `isokoliuk/mcp-searxng` | MCP server that gives AI clients web search via SearXNG, behind Caddy with a bearer token |
 | [`searxng-mcp-server`](docker/searxng-mcp-server) | built locally | Alternative SearXNG MCP server, bound to localhost only (no auth) |
