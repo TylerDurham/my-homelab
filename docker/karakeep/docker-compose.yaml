@@ -9,6 +9,8 @@ services:
       - ./data:/data
     ports:
       - 8092:3000
+    networks: 
+      - homelab
     environment:
       MEILI_ADDR: http://meilisearch:7700
       KARAKEEP_VERSION: release
@@ -58,3 +60,7 @@ services:
 volumes:
   meilisearch:
   data:
+
+networks:
+  homelab:
+    external: true
