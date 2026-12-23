@@ -1,0 +1,39 @@
+---
+services:
+  calibre-web:
+    image: lscr.io/linuxserver/calibre-web:latest
+    container_name: calibre-web
+    restart: unless-stopped
+    networks:
+      - homelab
+
+    # ─── required for permission harmony on linux ───────────────────────────────
+    environment:
+      - PUID=1000 # ← change to your user's UID
+      - PGID=1000 # ← change to your user's GID   (often users=1000, users=100 or  users=users)
+      - TZ=America/Chicago # ← use your timezone (e.g. America/New_York, Europe/Berlin, etc.)
+
+      # Optional but very useful additions:
+      - DOCKER_MODS=linuxserver/mods:universal-calibre # adds ebook-convert binary (good for in-app conversion)
+      # - OAUTHLIB_RELAX_TOKEN_SCOPE=1                  # sometimes needed for certain OAuth providers
+
+    volumes:
+      - ./calibre-web-config:/config # ← persistent settings, users, OPDS state, etc.
+      - ./books:/books # ← point to your existing Calibre library folder
+      # Example common paths:
+      # - /home/tyler/books:/books
+      # - /srv/nas/media/ebooks:/books
+
+    ports:
+      - 8087:8083 # http://your-server-ip:8083
+
+    # Optional: healthcheck (helps with watchtower / depend services)
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8083"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  homelab:
+    external: true
