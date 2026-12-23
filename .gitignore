@@ -1,3 +1,5 @@
 .env
 logs/
 .op-env-id
+
+.DS_Store
