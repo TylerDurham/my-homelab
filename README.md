@@ -2,7 +2,7 @@
 
 Docker Compose stacks and bootstrap scripts for my self-hosted homelab.
 Each service lives in its own directory under `docker/`, gets deployed to a
-Docker host with one script, and sits behind a single Caddy reverse proxy
+Docker host with one script, and sits behind a reverse proxy (nginx-proxy-manager)
 that serves every service over HTTPS on a LAN-only subdomain.
 
 ## How it fits together
@@ -12,7 +12,7 @@ that serves every service over HTTPS on a LAN-only subdomain.
                 │  https://<service>.<domain>
                 ▼
 ┌──────────────────────────────────────────────────────────┐
-│ Caddy  (wildcard cert via Cloudflare DNS-01)             │
+│ nginx-proxy-manager  (TLS termination, reverse proxy)     │
 └──────────────────────────────────────────────────────────┘
                 │  shared external `homelab` network / host ports
      ┌──────────┼───────────┬────────────┬──────────────┐
@@ -27,27 +27,45 @@ that serves every service over HTTPS on a LAN-only subdomain.
   (created by `install.d/install-caddy.sh`). Containers can reach each other by
   name, e.g. Open WebUI → `http://searxng:8080`.
 - **One certificate.** Every site is LAN-only, so Let's Encrypt can't reach it
-  over HTTP. Caddy is custom-built with the Cloudflare DNS plugin and gets a
-  single wildcard cert with a DNS-01 challenge. Adding a service just means a
-  new `handle` block in the `Caddyfile` plus a LAN DNS record.
+  over HTTP. nginx-proxy-manager handles TLS termination and reverse proxying.
+  Adding a service just means a new proxy host entry in the NPM GUI plus a LAN
+  DNS record.
 - **No secrets in git.** Each stack reads its config from a gitignored `.env`.
   A `.env.sample` / `.env.example` / `sample.env` template next to it shows
   which variables it needs. Some stacks pull their environment from 1Password
   instead (see [Secrets](#secrets)).
 
+## Shared network
+
+All stacks join an external Docker network called `homelab` so containers can
+reach each other by name (e.g. `http://searxng:8080`). Create it once on a new
+host:
+
+```bash
+docker network create homelab
+```
+
+Every `docker-compose.yaml` in this repo declares:
+
+```yaml
+networks:
+  homelab:
+    external: true
+```
+
 ## Docker stacks
 
 | Stack | Image | What it does |
 |---|---|---|
-| [`caddy`](docker/caddy) | custom (`caddy` + `caddy-dns/cloudflare`) | Reverse proxy and TLS for every service; ports 80/443 (+ HTTP/3) |
+| [`karakeep`](docker/karakeep) | `karakeep-app/karakeep` + Chrome + Meilisearch | Bookmark & read-later app with AI tagging, summarization, and full-text search |
 | [`gitea`](docker/gitea) | `gitea:1` + `postgres:17-alpine` | Self-hosted Git with LFS and a container registry; Postgres sits on an internal-only network |
 | [`homepage`](docker/homepage) | `gethomepage/homepage` | Start-page dashboard with Proxmox, UniFi and service widgets |
 | [`open-webui`](docker/open-webui) | `open-webui/open-webui` | Chat UI for local LLMs (Ollama), with web search through SearXNG |
 | [`searxng`](docker/searxng) | `searxng/searxng` | Private metasearch engine; also the web-search backend for Open WebUI and the MCP servers |
-| [`mcp-searxng`](docker/mcp-searxng) | `isokoliuk/mcp-searxng` | MCP server that gives AI clients web search via SearXNG, behind Caddy with a bearer token |
+| [`mcp-searxng`](docker/mcp-searxng) | `isokoliuk/mcp-searxng` | MCP server that gives AI clients web search via SearXNG, with a bearer token |
 | [`searxng-mcp-server`](docker/searxng-mcp-server) | built locally | Alternative SearXNG MCP server, bound to localhost only (no auth) |
 | [`plex`](docker/plex) | `plexinc/pms-docker` | Media server on host networking; see [`MIGRATION.md`](docker/plex/MIGRATION.md) for moving hosts |
-| [`nginx-proxy-manager`](docker/nginx-proxy-manager) | `jc21/nginx-proxy-manager` | Earlier GUI reverse proxy; uses the same 80/443 as Caddy, so run only one |
+| [`nginx-proxy-manager`](docker/nginx-proxy-manager) | `jc21/nginx-proxy-manager` | GUI reverse proxy for every service; ports 80/443 |
 | [`openwebui`](docker/openwebui) | `open-webui` + `searxng` | Legacy combined stack, replaced by `open-webui` + `searxng` |
 
 ### Helper scripts in stack directories
@@ -56,7 +74,7 @@ that serves every service over HTTPS on a LAN-only subdomain.
 |---|---|
 | `*/op-docker-launch.sh <op-env-id>` | Run `docker compose up -d` with the stack's environment loaded from the given 1Password environment |
 | `gitea/report.sh` | Status report for Gitea + Postgres: health, resources, versions, disk and DB size |
-| `caddy/preflight.sh` | Check config before the first Caddy build, so problems don't burn Let's Encrypt rate limits on failed ACME challenges |
+| `caddy/preflight.sh` | Check Caddy config before first build (legacy — stack no longer in use) |
 | `mcp-searxng/test-mcp.sh` | Smoke-test the MCP server: health, session, tool list, test search |
 | `openwebui/install-searxng.sh` | One-time SearXNG setup for the legacy stack (enables JSON output, sets a secret key) |
 
